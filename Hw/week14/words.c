@@ -1,163 +1,214 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "menu_by_gymi1233.h"
+#include <stdio.h>
+#include <time.h>
 
-void wwod(char *path, char *regim) {
-	FILE *f;
-	char buf[81];
+#define SIZE_OF_FILES_NAMES 64
+#define LEN_OF_RAND_WORDS 16
+#define NUM_OF_RAND_WORDS 5
 
-	f = fopen(path, regim);
-	if (f == NULL) {
-		printf("ERROR by opening file\n");
-		return;
-	}
+void make_file_rnd_w(void *data);
+void show_file_rnd_w(void *data);
+void stop_programm(void *data);
+char make_rand_char();
 
-	printf("\n type string:\n");
-	while(1) {
-		printf("-> ");
-		if (fgets(buf, sizeof(buf), stdin) == NULL) {break;}
 
-		size_t len = strlen(buf);
-		if(len >0 && buf[len - 1] == '\n') {buf[len - 1] = '\0';}
-
-		if (strlen(buf) == 0) {break;}
-
-		fprintf(f, "%s\n", buf);
-	}
-	fclose(f);
+char make_rand_char() {
+	return (char) (32 + rand() % (126 - 32 + 1));
 }
 
-void wiwod(char *path, char *regim) {
-	FILE *f;
-	char buf[81];
+void show_file_rnd_w(void *data) {
+	void **dp = (void **) data;
+	char buf[LEN_OF_RAND_WORDS+2];
+	char *p_name_file_rnd_w = (char *)dp[1];
+	char name_file_rnd_w[SIZE_OF_FILES_NAMES];
+	strcpy(name_file_rnd_w, p_name_file_rnd_w);
 	
-	f = fopen(path, regim);
-	if (f == NULL) {
-		printf("ERROR by opening file\n");
-		return;
+	FILE * file_rnd_w = fopen(p_name_file_rnd_w, "r");
+	if (file_rnd_w == NULL) {
+		fprintf(ERROR_STREAM,
+			"ERROR: cant open file of random words with name \"%s\"!",
+			name_file_rnd_w);
+		exit(-1);
 	}
+	
+	fprintf(stdout, "===");
+	print_str_centered(stdout, name_file_rnd_w, '=', SIZE_OF_FILES_NAMES);
+	fprintf(stdout, "===\n");
 
-	while (fgets(buf, sizeof(buf), f) != NULL) {
-		printf("%s", buf);
+	while (fgets(buf, sizeof(buf), file_rnd_w) != NULL) {
+		fprintf(stdout, "-> %s", buf);
 	}
-	fclose(f);
+	fprintf(stdout, "\n");
+
+	fclose(file_rnd_w); file_rnd_w = NULL;
 }
 
-void sortirovka(char *path) {
-	FILE *f, *fr, *fd;
-	int i, k, imin, kol, j;
-	char min[81], buf[81], fam[81];
 
-	f = fopen(path, "r");
-	if (f == NULL) {
-		printf("ERROR file not found!\n");
-		return;
-	}
-
-	kol = 0;
-	while (fgets(buf, sizeof(buf), f) != NULL) {kol++;}
-	fclose(f);
-
-	k = kol; // num of needed to sort items
-	printf("Number of strings in file: %d\n", kol);
-
-	// open result file for write
-	fr = fopen("res", "w");
+void make_file_rnd_w(void *data) {
+	void **dp = (void **) data;
+	char *p_name_file_rnd_w = (char *)dp[1];
+	char name_file_rnd_w[SIZE_OF_FILES_NAMES];
+	strcpy(name_file_rnd_w, p_name_file_rnd_w);
 	
-	//2. cicle of sort (by number of str)
-	for (i = 1; i <= kol; i++) {
-		f = fopen(path, "r");
-
-		// read first str from input file, and count it min
-		fgets(min, sizeof(min), f);
-		imin = 1; // index of min str
-		
-		//3. find min str (from another strs)
-		for (j = 2; j <= k; j++) {
-			fgets(fam, sizeof(fam), f);
-			// if current str < min str (compare rule alph)
-			if (strcmp(fam, min) < 0) {
-				strcpy(min, fam);
-				imin = j;
-			}
-		}
-
-		//4. typing min str in result file
-		fputs(min, fr);
-
-		//5. rewrite input file to temporery
-		fd = fopen("dop", "w");
-		rewind(f); // return cursor to start of the file
-
-		// rewriting everething what was before min str
-		for (j = 1; j < imin; j++) {
-			fgets(buf, sizeof(buf), f);
-			fputs(buf, fd);
-		}
-
-		// skip (read, but don't write) min str
-		fgets(buf, sizeof(buf), f);
-
-		// rewrite all after min str
-		for (j = imin + 1; j <= k; j++) {
-			fgets(buf, sizeof(buf), f);
-			fputs(buf, fd);
-		}
-		fclose(f);
-		fclose(fd);
-
-		//6. update input file
-		remove(path); // delit old input file
-		rename("dop", path); // rename temporary file to name of input file
-		k--;
+	FILE * file_rnd_w = fopen(p_name_file_rnd_w, "w");
+	if (file_rnd_w == NULL) {
+		fprintf(ERROR_STREAM,
+			"ERROR: cant open file of random words with name \"%s\"!",
+			name_file_rnd_w);
+		exit(-1);
 	}
-	fclose(fr);
+	
+	// printf("%s\n", name_file_rnd_w);
+	
+	fprintf(stdout, "Start randoming\n");
+	for (int i = 0; i < NUM_OF_RAND_WORDS; i++) {
+		for (int j = 0; j < LEN_OF_RAND_WORDS; j++) {
+			fprintf(file_rnd_w, "%c", make_rand_char());
+		}
+		fprintf(file_rnd_w, "\n");
+	}
+	fprintf(stdout, "Stop randoming\n\n");
 
-	//7. final replace
-	remove(path);
-	rename("res", path);
-	printf("Sorting ended!\n");
+	fclose(file_rnd_w); file_rnd_w = NULL;
+}
+
+
+void stop_programm(void *data) {
+	exit(0);
+}
+
+
+void go_to_main_menu(void *data) {
+	void **dp = (void **) data;
+	*(int*)dp[0] = 0;
+}
+
+void go_to_rf_menu(void *data) {
+	void **dp = (void **) data;
+	*(int*)dp[0] = 1;
+}
+
+void go_to_outf_menu(void *data) {
+	void **dp = (void **) data;
+	*(int*)dp[0] = 2;
+}
+
+
+void rename_inp_f(void *data) {
+	void **dp = (void **) data;
+	char *p_name_file_rnd_w = (char *)dp[1];
+	char name_file_rnd_w[SIZE_OF_FILES_NAMES];
+	char new_file_name[SIZE_OF_FILES_NAMES];
+	strcpy(name_file_rnd_w, p_name_file_rnd_w);
+	
+	FILE * file_rnd_w = fopen(p_name_file_rnd_w, "r");
+	if (file_rnd_w == NULL) {
+		fprintf(ERROR_STREAM,
+			"ERROR: cant open file of random words with name \"%s\"!",
+			name_file_rnd_w);
+		exit(-1);
+	}
+	
+	fprintf(stdout, "type new name of file: ");
+	
+	while (fscanf(stdin, "%s", &new_file_name) != 1) {
+		fprintf(stdout, "type new name of file: ");
+		while (fgetc(stdin) != '\n');
+	}
+
+	// printf("%s", new_file_name);
+	
+	char buf[LEN_OF_RAND_WORDS+2];
+	FILE *new_file = fopen(new_file_name, "w");
+	while (fgets(buf, sizeof(buf), file_rnd_w) != NULL) {
+		fprintf(new_file, "%s", buf);
+	}
+	while (fgetc(stdin) != '\n');
+	remove(name_file_rnd_w);
+	strcpy(p_name_file_rnd_w, new_file_name);
+
+	fclose(file_rnd_w); file_rnd_w = NULL;
+	fclose(new_file); new_file = NULL;
 }
 
 
 int main() {
-	char ch, path[50] = ".txt";
+	srand(time(NULL));
+	char name_file_rnd_w[SIZE_OF_FILES_NAMES]; // name of file with rand words
+	strcpy(name_file_rnd_w, "rand_words.txt");
+	char name_file_output[SIZE_OF_FILES_NAMES]; // name of output file
+	strcpy(name_file_output, "output.txt");
 
-	do {
-		printf("\n === MENU ===\n");
-		printf("0. change name of file (now: %s)\n", path);
-		printf("1. input data to file\n");
-		printf("2. print data form file\n");
-		printf("3. sort data\n");
-		printf("4. exit\n");
-		printf("Your choise: ");
+	int current_page = 0; // 0 main page
+			      // 1 make random file page
+			      // 2 make output file page
+	
+	int num_of_data = 3;
+	void *data[num_of_data]; 
+	data[0]	= (void*) &current_page; 
+	data[1] = (void*) &name_file_rnd_w; // input file (file with rnd w)
+
+	int n_m = 3; // num of menu_items on main page
+	menu_item main_page[n_m];
+	
+	main_page[0].tag = 'r';
+	strcpy(main_page[0].message, "work with file of Random words (input)");
+	main_page[0].pointer_to_func = go_to_rf_menu;
+	
+	main_page[1].tag = 'o';
+	strcpy(main_page[1].message, "work with Output file");
+	main_page[1].pointer_to_func = go_to_outf_menu;
+	
+	main_page[2].tag = 'q';
+	strcpy(main_page[2].message, "Quit");
+	main_page[2].pointer_to_func = stop_programm;
+
+	// menu_print(stdout, main_page, n_m); //
+
+	//make_file_rnd_w(data);
+	
+	int n_mrf = 4; // num of menu_items on make random file page
+	menu_item mrf_page[n_mrf];
+	
+	mrf_page[0].tag = 'c';
+	strcpy(mrf_page[0].message,
+		"Change name of current file with random words");
+	mrf_page[0].pointer_to_func = rename_inp_f;
+	
+	mrf_page[1].tag = 's';
+	strcpy(mrf_page[1].message, "Show file of random words");
+	mrf_page[1].pointer_to_func = show_file_rnd_w;
 		
-		scanf(" %c", &ch);
-		while (getchar() != '\n');
+	mrf_page[2].tag = 'r';
+	strcpy(mrf_page[2].message, "Reroll words in file with random words");
+	mrf_page[2].pointer_to_func = make_file_rnd_w;
 
-		switch(ch) {
-			case '0':
-				printf("type name of file: ");
-				scanf("%s", path);
-				while (getchar() != '\n');
-				break;
-			case '1':
-				wwod(path, "w");
-				break;
-			case '2':
-				wiwod(path, "r");
-				break;
-			case '3':
-				sortirovka(path);
-				break;
-			case '4':
-				printf("Exit... \n");
-				break;
-			default:
-				printf("bad choise");
-		}		
-	} while (ch != '4');
+	mrf_page[3].tag = 'b';
+	strcpy(mrf_page[3].message, "go Back to main menu");
+	mrf_page[3].pointer_to_func = go_to_main_menu;
+
+	// menu_print(stdout, mrf_page, n_mrf); /
+	//
+	// make_file_rnd_w(data); //
+	// show_file_rnd_w(data); //
+		
+	int num_of_pages = 3;
+	int num_mi_p[num_of_pages]; // arr of number menu_items for every page
+	menu_item *menu[num_of_pages];
+	menu[0] = &main_page[0];
+	num_mi_p[0] = n_m;
+	menu[1] = &mrf_page[0];
+	num_mi_p[1] = n_mrf;
+
+	char char_from_user;
+	while (true) {
+		menu_print(stdout, menu[current_page], num_mi_p[current_page]);
+		char_from_user = menu_get_tag_from_user(stdin, stdout,
+				menu[current_page], num_mi_p[current_page],
+				"Your choise: ");
+		menu_do_event(menu[current_page], num_mi_p[current_page],
+				char_from_user, data);
+	}
 
 	return 0;
 }
